@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PXE Option 43 Hex Generator</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; padding: 20px; line-height: 1.6; background-color: #f4f7f6; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { border-bottom: 2px solid #007bff; padding-bottom: 10px; color: #007bff; }
+        .input-group { margin: 20px 0; }
+        input[type="text"] { padding: 12px; width: 70%; border: 1px solid #ddd; border-radius: 6px; font-size: 1em; }
+        button { padding: 12px 25px; cursor: pointer; background-color: #007bff; color: white; border: none; border-radius: 6px; font-weight: bold; transition: 0.3s; }
+        button:hover { background-color: #0056b3; }
+        .result-section { margin-top: 25px; display: none; }
+        .label { font-weight: bold; margin-top: 15px; display: block; }
+        .result-box { 
+            background: #1e1e1e; color: #dcdcdc; padding: 15px; 
+            border-radius: 6px; font-family: 'Consolas', monospace; font-size: 1.1em;
+            word-break: break-all; border-left: 5px solid #007bff; margin-top: 5px;
+        }
+        .upper { color: #569cd6; }
+        .lower { color: #ce9178; }
+        .info-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
+        .info-table td { padding: 8px; border-bottom: 1px solid #eee; }
+        .info-table td:first-child { font-weight: bold; width: 150px; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>PXE Option 43 Hex Generator</h2>
+    <div class="input-group">
+        <p>서버 IP 주소 입력 (콤마 또는 공백 구분):</p>
+        <input type="text" id="ipInput" placeholder="예: 1.1.1.1, 1.1.1.2">
+        <button onclick="generateHex()">Hex 생성</button>
+    </div>
+
+    <div id="resultSection" class="result-section">
+        <span class="label">UPPER CASE (대문자):</span>
+        <div id="hexUpper" class="result-box upper"></div>
+
+        <span class="label">LOWER CASE (소문자):</span>
+        <div id="hexLower" class="result-box lower"></div>
+        
+        <h3>구조 상세 분석:</h3>
+        <table class="info-table">
+            <tr><td>Sub-option</td><td>80 (128)</td></tr>
+            <tr><td>Length</td><td id="infoLength"></td></tr>
+            <tr><td>Header</td><td>0000</td></tr>
+            <tr><td>Server Count</td><td id="infoCount"></td></tr>
+            <tr><td>IP Hex Data</td><td id="infoIpData"></td></tr>
+        </table>
+    </div>
+</div>
+
+<script>
+function generateHex() {
+    const input = document.getElementById('ipInput').value;
+    const ipArray = input.split(/[,\s]+/).filter(ip => {
+        const regex = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+        return regex.test(ip.trim());
+    });
+
+    if (ipArray.length === 0) {
+        alert("유효한 IPv4 주소를 입력해주세요.");
+        return;
+    }
+
+    const subOption = "80";
+    const header = "0000";
+    
+    // 서버 개수 Hex 변환
+    const countHex = ipArray.length.toString(16).padStart(2, '0');
+    
+    // IP 주소 Hex 변환
+    let ipHexAll = "";
+    ipArray.forEach(ip => {
+        const parts = ip.split('.');
+        parts.forEach(part => {
+            ipHexAll += parseInt(part).toString(16).padStart(2, '0');
+        });
+    });
+
+    const payload = header + countHex + ipHexAll;
+    const lengthHex = (payload.length / 2).toString(16).padStart(2, '0');
+    
+    const finalHex = subOption + lengthHex + payload;
+
+    // 결과 표시
+    document.getElementById('resultSection').style.display = 'block';
+    document.getElementById('hexUpper').innerText = finalHex.toUpperCase();
+    document.getElementById('hexLower').innerText = finalHex.toLowerCase();
+    
+    // 분석 표 업데이트
+    document.getElementById('infoLength').innerText = `${lengthHex.toUpperCase()} (${parseInt(lengthHex, 16)} bytes)`;
+    document.getElementById('infoCount').innerText = `${ipArray.length}대`;
+    document.getElementById('infoIpData').innerText = ipHexAll.toUpperCase();
+}
+</script>
+
+</body>
+</html>
